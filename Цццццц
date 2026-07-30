@@ -1,0 +1,281 @@
+-- Gemini Universal Hub | Ultimate Admin & Troll Menu
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local player = Players.LocalPlayer
+
+-- Создание GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "GeminiUniversalHub"
+ScreenGui.Parent = game:GetService("CoreGui")
+ScreenGui.ResetOnSpawn = false
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+MainFrame.Position = UDim2.new(0.5, -175, 0.5, -220)
+MainFrame.Size = UDim2.new(0, 350, 0, 440)
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 12)
+UICorner.Parent = MainFrame
+
+local Title = Instance.new("TextLabel")
+Title.Parent = MainFrame
+Title.BackgroundTransparency = 1
+Title.Position = UDim2.new(0, 10, 0, 10)
+Title.Size = UDim2.new(1, -20, 0, 30)
+Title.Font = Enum.Font.GothamBold
+Title.Text = "🔥 Gemini Hub: Ultimate Edition"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 16
+
+local ScrollingFrame = Instance.new("ScrollingFrame")
+ScrollingFrame.Parent = MainFrame
+ScrollingFrame.BackgroundTransparency = 1
+ScrollingFrame.Position = UDim2.new(0, 10, 0, 50)
+ScrollingFrame.Size = UDim2.new(1, -20, 1, -60)
+ScrollingFrame.CanvasSize = UDim2.new(0, 0, 2.2, 0)
+ScrollingFrame.ScrollBarThickness = 6
+
+local UIListLayout = Instance.new("UIListLayout")
+UIListLayout.Parent = ScrollingFrame
+UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+UIListLayout.Padding = UDim.new(0, 8)
+
+-- Функция создания кнопок с подписями
+local function createButton(name, desc, callback)
+    local btnFrame = Instance.new("Frame")
+    btnFrame.Parent = ScrollingFrame
+    btnFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 48)
+    btnFrame.Size = UDim2.new(1, -10, 0, 50)
+    
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 8)
+    corner.Parent = btnFrame
+    
+    local btn = Instance.new("TextButton")
+    btn.Parent = btnFrame
+    btn.BackgroundTransparency = 1
+    btn.Size = UDim2.new(1, 0, 0, 25)
+    btn.Font = Enum.Font.GothamBold
+    btn.Text = name
+    btn.TextColor3 = Color3.fromRGB(0, 255, 128)
+    btn.TextSize = 14
+    
+    local lbl = Instance.new("TextLabel")
+    lbl.Parent = btnFrame
+    lbl.BackgroundTransparency = 1
+    lbl.Position = UDim2.new(0, 10, 0, 25)
+    lbl.Size = UDim2.new(1, -20, 0, 20)
+    lbl.Font = Enum.Font.Gotham
+    lbl.Text = desc
+    lbl.TextColor3 = Color3.fromRGB(180, 180, 180)
+    lbl.TextSize = 11
+    
+    local active = false
+    btn.MouseButton1Click:Connect(function()
+        active = not active
+        if active then
+            btn.TextColor3 = Color3.fromRGB(255, 80, 80)
+            btnFrame.BackgroundColor3 = Color3.fromRGB(50, 35, 40)
+        else
+            btn.TextColor3 = Color3.fromRGB(0, 255, 128)
+            btnFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 48)
+        end
+        callback(active)
+    end)
+end
+
+-- Переменные для функций
+local flightActive = false
+local noclipActive = false
+local infiniteJumpActive = false
+local touchFlingActive = false
+local antiFlingActive = false
+local godModeActive = false
+local speedVal = 16
+local jumpVal = 50
+
+-- 1. Полёт V3 X (Стандартный плавный полёт)
+createButton("✈️ Полёт V3 X (Плавный)", "Описание: Плавный полет во все стороны за камерой.", function(state)
+    flightActive = state
+    local bg, bv
+    local char = player.Character
+    if not char or not char:FindFirstChild("HumanoidRootPart") then return end
+    local root = char.HumanoidRootPart
+    
+    if flightActive then
+        bg = Instance.new("BodyGyro", root)
+        bg.P = 9e4
+        bg.maxTorque = Vector3.new(9e4, 9e4, 9e4)
+        bv = Instance.new("BodyVelocity", root)
+        bv.velocity = Vector3.new(0, 0.1, 0)
+        bv.maxForce = Vector3.new(9e4, 9e4, 9e4)
+        
+        task.spawn(function()
+            while flightActive do
+                RunService.RenderStepped:Wait()
+                if not root or not bg or not bv then break end
+                bg.cframe = Workspace.CurrentCamera.CFrame
+                local moveDir = Vector3.new()
+                if UserInputService:IsKeyDown(Enum.KeyCode.W) then moveDir = moveDir + Workspace.CurrentCamera.CFrame.LookVector end
+                if UserInputService:IsKeyDown(Enum.KeyCode.S) then moveDir = moveDir - Workspace.CurrentCamera.CFrame.LookVector end
+                if UserInputService:IsKeyDown(Enum.KeyCode.A) then moveDir = moveDir - Workspace.CurrentCamera.CFrame.RightVector end
+                if UserInputService:IsKeyDown(Enum.KeyCode.D) then moveDir = moveDir + Workspace.CurrentCamera.CFrame.RightVector end
+                bv.velocity = moveDir * (speedVal * 3)
+            end
+            if bg then bg:Destroy() end
+            if bv then bv:Destroy() end
+        end)
+    end
+end)
+
+-- 2. Полёт 2 (Нажатие на кнопку для движения)
+createButton("🚀 Полёт 2 (По кнопке / Вперед)", "Описание: Движение строго вперед по щелчку мыши.", function(state)
+    flightActive = state
+    local char = player.Character
+    if not char then return end
+    local root = char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    
+    task.spawn(function()
+        while flightActive do
+            RunService.RenderStepped:Wait()
+            root.Velocity = Workspace.CurrentCamera.CFrame.LookVector * (speedVal * 3)
+        end
+    end)
+end)
+
+-- 3. Регулировка скорости
+createButton("⚡ Скорость бега (Speed)", "Описание: Ускоряет передвижение персонажа.", function(state)
+    if state then
+        speedVal = 60
+        task.spawn(function()
+            while speedVal == 60 do
+                RunService.RenderStepped:Wait()
+                if player.Character and player.Character:FindFirstChild("Humanoid") then
+                    player.Character.Humanoid.WalkSpeed = speedVal
+                end
+            end
+        end)
+    else
+        speedVal = 16
+        if player.Character and player.Character:FindFirstChild("Humanoid") then
+            player.Character.Humanoid.WalkSpeed = 16
+        end
+    end
+end)
+
+-- 4. Сила прыжка и бесконечные прыжки
+createButton("🦘 Бесконечные прыжки + Сила", "Описание: Позволяет прыгать в воздухе сколько угодно.", function(state)
+    infiniteJumpActive = state
+    UserInputService.JumpRequest:Connect(function()
+        if infiniteJumpActive and player.Character and player.Character:FindFirstChild("Humanoid") then
+            player.Character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+        end
+    end)
+end)
+
+-- 5. Ноуклип (Проход сквозь стены)
+createButton("👻 Ноуклип (Noclip)", "Описание: Отключает коллизии, можно ходить сквозь стены.", function(state)
+    noclipActive = state
+    RunService.Stepped:Connect(function()
+        if noclipActive and player.Character then
+            for _, part in pairs(player.Character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.CanCollide = false
+                end
+            end
+        end
+    end)
+end)
+
+-- 6. Отброс при касании (Флинг врагов прикосновением)
+createButton("💥 Отброс при касании (Touch Fling)", "Описание: Все, к кому ты прикасаешься, улетают в космос.", function(state)
+    touchFlingActive = state
+    task.spawn(function()
+        while touchFlingActive do
+            RunService.Stepped:Wait()
+            pcall(function()
+                local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+                if root then
+                    root.Velocity = Vector3.new(30000, 30000, 30000)
+                    root.RotVelocity = Vector3.new(30000, 30000, 30000)
+                end
+            end)
+        end
+    end)
+end)
+
+-- 7. Анти-флинг (Защита от чужих флингов)
+createButton("🛡️ Анти-Флинг", "Описание: Защищает твоего персонажа от отбросов и читеров.", function(state)
+    antiFlingActive = state
+    RunService.Stepped:Connect(function()
+        if antiFlingActive and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+            local root = player.Character.HumanoidRootPart
+            if root.Velocity.Magnitude > 500 or root.RotVelocity.Magnitude > 500 then
+                root.Velocity = Vector3.new(0, 0, 0)
+                root.RotVelocity = Vector3.new(0, 0, 0)
+            end
+        end
+    end)
+end)
+
+-- 8. Бессмертие (GodMode)
+createButton("❤️ Бессмертие (GodMode)", "Описание: Защита от урона (разные типы обхода здоровья).", function(state)
+    godModeActive = state
+    task.spawn(function()
+        while godModeActive do
+            RunService.Stepped:Wait()
+            pcall(function()
+                if player.Character and player.Character:FindFirstChild("Humanoid") then
+                    player.Character.Humanoid.Health = player.Character.Humanoid.MaxHealth
+                end
+            end)
+        end
+    end)
+end)
+
+-- 9. Тот самый легендарный режим гиганта (Масштаб карты / Ошибки ERROR)
+createButton("🌍 Режим Огромного Гиганта (ERROR)", "Описание: Увеличивает твой аватар больше карты, вызывая баги со стенами и надписями ERROR.", function(state)
+    pcall(function()
+        local char = player.Character
+        if not char then return end
+        for _, obj in pairs(char:GetDescendants()) do
+            if obj:IsA("SpecialMesh") then
+                obj.Scale = obj.Scale * 50
+            elseif obj:IsA("BasePart") and obj.Name ~= "HumanoidRootPart" then
+                obj.Size = obj.Size * 45
+            end
+        end
+        if char:FindFirstChild("Humanoid") then
+            char.Humanoid.HipHeight = char.Humanoid.HipHeight * 30
+        end
+    end)
+end)
+
+-- 10. Твоя любимая вещь из прошлого скрипта (Авто-инструмент / Телепортация к ресурсам)
+createButton("📦 Авто-Сбор Ресурсов / Сундуков", "Описание: Телепортирует к сундукам и алмазам, как в прошлом скрипте.", function(state)
+    task.spawn(function()
+        while state do
+            task.wait(1)
+            pcall(function()
+                local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+                if not root then return end
+                for _, obj in pairs(Workspace:GetDescendants()) do
+                    local n = obj.Name:lower()
+                    if n:find("chest") or n:find("сундук") or n:find("diamond") or n:find("алмаз") then
+                        if obj:IsA("BasePart") then
+                            root.CFrame = obj.CFrame + Vector3.new(0, 3, 0)
+                            task.wait(0.5)
+                        end
+                    end
+                end
+            end)
+        end
+    end)
+end)
